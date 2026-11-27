@@ -12,5 +12,10 @@ export const routes: Routes = [
     canActivate: [requireAuth],
     loadComponent: () => import('./features/environments/environments').then((module) => module.Environments),
   },
+  {
+    path: 'test-studio',
+    canActivate: [requireAuth],
+    loadComponent: () => import('./features/test-studio/test-studio').then((m) => m.TestStudio),
+  },
   { path: '**', redirectTo: 'environments' },
 ];

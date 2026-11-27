@@ -1,4 +1,5 @@
 import { ChangeDetectorRef, Component, HostListener, OnInit, computed, inject, signal } from '@angular/core';
+import { Router } from '@angular/router';
 import { AuthStore } from '../../core/auth.store';
 import { EnvironmentsStore } from '../../core/environments.store';
 import { MockApiClient } from '../../core/mock-api.client';
@@ -67,6 +68,11 @@ export class Environments implements OnInit {
   // --- Card dropdown & Project deletion state ---
   readonly activeCardMenuUuid = signal<string | null>(null);
   readonly showUserDropdown = signal<boolean>(false);
+  private readonly router = inject(Router);
+
+  goToTestStudio(): void {
+    this.router.navigate(['/test-studio']);
+  }
   readonly projectToDelete = signal<{ uuid: string; name: string; port: number; routeCount: number } | null>(null);
   readonly isDeletingProject = signal<boolean>(false);
 

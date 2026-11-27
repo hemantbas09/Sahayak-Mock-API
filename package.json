@@ -7,9 +7,11 @@
     "build": "npm --prefix frontend install && npm --prefix frontend run build && node -e \"const fs=require('fs'); fs.cpSync('frontend/dist/sahayak/browser', 'dist', {recursive:true});\"",
     "build:frontend": "npm --prefix frontend install && npm --prefix frontend run build",
     "build:backend": "npm --prefix backend install && npm --prefix backend run build",
-    "build:all": "npm run build:backend && npm run build:frontend",
+    "build:all": "npm run build:backend && npm run build:frontend && npm run build:mcp",
+    "build:mcp": "npm --prefix mcp-server install && npm --prefix mcp-server run build",
     "start": "npm --prefix backend start",
     "start:frontend": "npm --prefix frontend start",
-    "start:backend": "npm --prefix backend start"
+    "start:backend": "npm --prefix backend start",
+    "start:mcp": "node mcp-server/dist/index.js"
   }
 }

@@ -54,9 +54,17 @@ export class FileStorage implements StorageBackend {
   }
 
   private async writeJson(file: string, value: unknown): Promise<void> {
-    const tmp = `${file}.tmp`;
-    await fs.writeFile(tmp, JSON.stringify(value, null, 2), 'utf8');
-    await fs.rename(tmp, file);
+    const tmp = `${file}.${Date.now()}-${Math.random().toString(36).slice(2, 8)}.tmp`;
+    try {
+      await fs.writeFile(tmp, JSON.stringify(value, null, 2), 'utf8');
+      await fs.rename(tmp, file);
+    } catch (err) {
+      try {
+        await fs.unlink(tmp);
+      } catch {}
+      // Retry once on Windows file lock
+      await fs.writeFile(file, JSON.stringify(value, null, 2), 'utf8');
+    }
   }
 
   async loadAll(): Promise<Environment[]> {

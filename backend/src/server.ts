@@ -19,6 +19,7 @@ import { MongoStorage } from './storage/mongoStorage';
 import { FileStorage } from './storage/fileStorage';
 import { StorageBackend } from './storage/index';
 import { createApiRouter, createAuthRouter, ensureSeedUser } from './api';
+import { createTestStudioRouter } from './testing/api';
 import { handleMockRequest, PipelineDeps } from './pipeline';
 
 async function initStorage(config: ReturnType<typeof loadConfig>): Promise<StorageBackend> {
@@ -68,7 +69,7 @@ async function main() {
   app.disable('x-powered-by');
   app.use(express.json({ limit: '50mb' }));
   app.use((err: unknown, _req: express.Request, res: express.Response, next: express.NextFunction) => {
-    if (err instanceof SyntaxError && 'body' in (err as Record<string, unknown>)) {
+    if (err instanceof SyntaxError && 'body' in (err as unknown as Record<string, unknown>)) {
       res.status(400).json({
         success: false,
         message: 'JSON is not formatted properly, please format your message',
@@ -90,6 +91,7 @@ async function main() {
 
   app.use('/api/auth', createAuthRouter(apiDeps));
   app.use('/api', createApiRouter(apiDeps));
+  app.use('/api/test-studio', createTestStudioRouter({ dataDir: config.dataDir }));
 
   // Helper to resolve environment by endpointPrefix, name slug, exact name, or uuid
   function resolveEnvironment(identifier: string): import('./lib/types').Environment | null {

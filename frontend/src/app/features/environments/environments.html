@@ -10,6 +10,27 @@
       <span class="sahayak-topbar__logo-text">Sahayak</span>
     </div>
 
+    <nav style="display: flex; align-items: center; gap: 8px; margin-left: 14px;">
+      <button
+        type="button"
+        style="display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: 6px; font-size: 12px; font-weight: 600; color: #38bdf8; background: rgba(56, 189, 248, 0.12); border: 1px solid rgba(56, 189, 248, 0.25); cursor: pointer;"
+        (click)="backToDashboard()"
+      >
+        <app-icon name="server" [size]="13" />
+        <span>Environments</span>
+      </button>
+      <button
+        type="button"
+        style="display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: 6px; font-size: 12px; font-weight: 600; color: #94a3b8; background: transparent; border: 1px solid transparent; cursor: pointer;"
+        (click)="goToTestStudio()"
+        title="Open Automated Frontend Test Studio"
+      >
+        <app-icon name="play" [size]="13" />
+        <span>Test Studio</span>
+        <span style="padding: 1px 5px; font-size: 9px; font-weight: 700; border-radius: 9999px; background: #0284c7; color: #fff;">E2E</span>
+      </button>
+    </nav>
+
     @if (viewMode() === 'studio') {
       <!-- Studio Breadcrumb -->
       <div class="sahayak-topbar__breadcrumb">

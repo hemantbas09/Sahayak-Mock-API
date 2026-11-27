@@ -1,0 +1,484 @@
+<div class="test-studio-container">
+  <!-- Top Navigation Bar -->
+  <header class="test-studio-topbar">
+    <div class="test-studio-topbar__left">
+      <div class="test-studio-topbar__brand" (click)="goToEnvironments()">
+        <span class="test-studio-topbar__logo-icon">
+          <app-icon name="zap" [size]="14" />
+        </span>
+        <span class="test-studio-topbar__logo-text">Sahayak</span>
+      </div>
+
+      <nav class="test-studio-topbar__nav">
+        <button type="button" class="nav-tab" (click)="goToEnvironments()">
+          <app-icon name="server" [size]="14" />
+          <span>Environments</span>
+        </button>
+        <button type="button" class="nav-tab nav-tab--active">
+          <app-icon name="play" [size]="14" />
+          <span>Automated Test Studio</span>
+          <span class="badge-pill">E2E</span>
+        </button>
+      </nav>
+    </div>
+
+    <div class="test-studio-topbar__right">
+      <button type="button" class="btn btn--secondary" (click)="loadFallbackSample()">
+        <app-icon name="clock" [size]="13" />
+        <span>Reset Sample</span>
+      </button>
+      <button type="button" class="btn btn--secondary" [disabled]="isSaving()" (click)="saveSuite()">
+        <app-icon name="copy" [size]="13" />
+        <span>{{ isSaving() ? 'Saving…' : 'Save Suite' }}</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- URL & Main Action Header -->
+  <section class="test-studio-hero">
+    <div class="hero-left">
+      <div class="hero-title-row">
+        <h1 class="hero-title">Automated Frontend Test Studio</h1>
+        <span class="hero-badge">Browser Automation & Payload Assertions</span>
+      </div>
+      <p class="hero-desc">
+        Run all functional test cases without manual clicking. Automatically types into inputs, clicks buttons, intercepts HTTP requests, and verifies outgoing payloads.
+      </p>
+
+      <!-- Base URL Input -->
+      <div class="target-url-box">
+        <label class="url-label">
+          <app-icon name="server" [size]="14" />
+          <span>Target Web Application URL:</span>
+        </label>
+        <div class="url-input-group">
+          <input
+            type="url"
+            class="url-input"
+            [(ngModel)]="currentSuite().baseUrl"
+            placeholder="e.g. http://localhost:4200 or https://my-app.vercel.app"
+          />
+          <div class="url-presets">
+            <button type="button" class="chip-btn" (click)="setBaseUrlPreset('http://localhost:4200')">
+              localhost:4200
+            </button>
+            <button type="button" class="chip-btn" (click)="setBaseUrlPreset('http://localhost:3000')">
+              localhost:3000
+            </button>
+            <button type="button" class="chip-btn" (click)="setBaseUrlPreset('https://sahayak-mock-api.vercel.app')">
+              Sahayak Vercel
+            </button>
+            <button
+              type="button"
+              class="chip-btn"
+              style="background: #0284c7; color: #ffffff; font-weight: 600; border: none; display: inline-flex; align-items: center; gap: 4px;"
+              (click)="openTargetOnSide()"
+              title="Open Target Web Application in a side window"
+            >
+              <app-icon name="copy" [size]="12" />
+              <span>Open on Side ↗</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="hero-right">
+      <div class="live-mode-toggle" style="display: flex; align-items: center; justify-content: flex-end; gap: 8px; margin-bottom: 8px;">
+        <label style="display: flex; align-items: center; gap: 6px; cursor: pointer; font-size: 13px; color: #94a3b8; user-select: none;">
+          <input type="checkbox" [ngModel]="liveBrowserMode()" (ngModelChange)="liveBrowserMode.set($event)" style="accent-color: #3b82f6; cursor: pointer;" />
+          <span>👁️ <strong style="color: #e2e8f0;">Live Browser Mode</strong> (Watch Chrome open & run live)</span>
+        </label>
+      </div>
+      <button
+        type="button"
+        class="run-all-btn"
+        [disabled]="isRunning() || currentSuite().testCases.length === 0"
+        (click)="runAllTests()"
+      >
+        @if (isRunning()) {
+          <app-spinner />
+          <span>{{ liveBrowserMode() ? 'Executing Live in Chrome…' : 'Executing Test Suite in Background…' }}</span>
+        } @else {
+          <app-icon name="play" [size]="18" />
+          <span>Run All Test Cases ({{ currentSuite().testCases.length }})</span>
+        }
+      </button>
+    </div>
+  </section>
+
+  <!-- Main Content Grid -->
+  <main class="test-studio-grid">
+    <!-- Left Column: Test Cases Builder -->
+    <div class="test-cases-column">
+      <div class="section-header">
+        <div class="section-title-wrap">
+          <app-icon name="layers" [size]="16" />
+          <h2>Test Cases ({{ currentSuite().testCases.length }})</h2>
+        </div>
+        <button type="button" class="btn btn--primary-sm" (click)="addTestCase()">
+          <app-icon name="plus" [size]="13" />
+          <span>Add Test Case</span>
+        </button>
+      </div>
+
+      <div class="test-cards-list">
+        @for (tc of currentSuite().testCases; track tc.id; let idx = $index) {
+          <div class="test-card">
+            <!-- Card Header -->
+            <div class="test-card__header">
+              <div class="test-card__badge-num">#{{ idx + 1 }}</div>
+              <input
+                type="text"
+                class="test-card__title-input"
+                [(ngModel)]="tc.name"
+                placeholder="Test Case Name"
+              />
+              <button
+                type="button"
+                class="icon-btn-danger"
+                title="Remove Test Case"
+                (click)="removeTestCase(idx)"
+              >
+                <app-icon name="trash" [size]="13" />
+              </button>
+            </div>
+
+            <!-- Steps Table -->
+            <div class="steps-section">
+              <div class="steps-header">
+                <span class="sub-label">Step-by-step Actions</span>
+                <button type="button" class="link-btn" (click)="addStep(tc)">
+                  <app-icon name="plus" [size]="12" />
+                  <span>Add Step</span>
+                </button>
+              </div>
+
+              <div class="steps-list">
+                @for (step of tc.steps; track step.id; let sIdx = $index) {
+                  <div class="step-row">
+                    <span class="step-num">{{ sIdx + 1 }}</span>
+                    <select class="step-action-select" [(ngModel)]="step.action">
+                      <option value="navigate">🌐 Navigate</option>
+                      <option value="type">⌨️ Type</option>
+                      <option value="click">🖱️ Click</option>
+                      <option value="wait">⏱️ Wait (ms)</option>
+                      <option value="select">📋 Select</option>
+                    </select>
+
+                    <input
+                      type="text"
+                      class="step-target-input"
+                      [(ngModel)]="step.target"
+                      placeholder="{{ step.action === 'navigate' ? 'Path (e.g. /login)' : 'Selector (e.g. #submit-btn, input#email)' }}"
+                    />
+
+                    @if (step.action === 'type' || step.action === 'wait' || step.action === 'select') {
+                      <input
+                        type="text"
+                        class="step-val-input"
+                        [(ngModel)]="step.value"
+                        placeholder="{{ step.action === 'wait' ? 'Milliseconds' : 'Value to type / select' }}"
+                      />
+                    }
+
+                    <button
+                      type="button"
+                      class="step-delete-btn"
+                      title="Remove step"
+                      (click)="removeStep(tc, sIdx)"
+                    >
+                      <app-icon name="close" [size]="12" />
+                    </button>
+                  </div>
+                }
+              </div>
+            </div>
+
+            <!-- Payload Verification Section -->
+            <div class="assertion-box payload-box">
+              <div class="assertion-header">
+                <label class="checkbox-label">
+                  <input
+                    type="checkbox"
+                    [checked]="!!tc.expectedPayload"
+                    (change)="togglePayloadVerification(tc)"
+                  />
+                  <span class="assertion-title">
+                    <app-icon name="code" [size]="13" />
+                    Verify Outgoing API Payload on Submit
+                  </span>
+                </label>
+              </div>
+
+              @if (tc.expectedPayload) {
+                <div class="payload-body">
+                  <div class="payload-endpoint-row">
+                    <select class="method-badge" [(ngModel)]="tc.expectedPayload.method">
+                      <option value="POST">POST</option>
+                      <option value="PUT">PUT</option>
+                      <option value="PATCH">PATCH</option>
+                      <option value="GET">GET</option>
+                      <option value="DELETE">DELETE</option>
+                    </select>
+                    <input
+                      type="text"
+                      class="endpoint-input"
+                      [(ngModel)]="tc.expectedPayload.endpointMatch"
+                      placeholder="Endpoint substring (e.g. /api/auth/login or /checkout)"
+                    />
+                  </div>
+
+                  <div class="payload-json-area">
+                    <div class="json-header">
+                      <span>Expected Payload JSON:</span>
+                      <span class="hint-tag">Captured & verified when button is clicked</span>
+                    </div>
+                    <textarea
+                      class="json-editor"
+                      rows="3"
+                      [value]="payloadEditorJson()[tc.id] || ''"
+                      (input)="updatePayloadJson(tc.id, $any($event.target).value)"
+                      placeholder="{\n  'email': 'user@example.com'\n}"
+                    ></textarea>
+                  </div>
+                </div>
+              }
+            </div>
+
+            <!-- UI Expectations -->
+            <div class="assertion-box ui-box">
+              <div class="ui-row">
+                <div class="ui-field">
+                  <span class="ui-label">Expected Final URL Contains:</span>
+                  <input
+                    type="text"
+                    class="ui-input"
+                    [(ngModel)]="tc.expectedUrl"
+                    placeholder="e.g. /dashboard or /environments"
+                  />
+                </div>
+                <div class="ui-field">
+                  <span class="ui-label">Expected UI Text:</span>
+                  <input
+                    type="text"
+                    class="ui-input"
+                    [(ngModel)]="tc.expectedText"
+                    placeholder="e.g. Welcome or Success"
+                  />
+                </div>
+              </div>
+            </div>
+          </div>
+        }
+      </div>
+    </div>
+
+    <!-- Right Column: Live Execution Results & Side Preview -->
+    <div class="results-column">
+      <div class="section-header" style="display: flex; justify-content: space-between; align-items: center;">
+        <div class="section-title-wrap">
+          <app-icon name="check" [size]="16" />
+          <h2>{{ activeSideTab() === 'results' ? 'Test Execution Results' : 'Target App Side Preview' }}</h2>
+        </div>
+        <div style="display: flex; gap: 6px;">
+          <button
+            type="button"
+            class="chip-btn"
+            [class.chip-btn--active]="activeSideTab() === 'results'"
+            (click)="activeSideTab.set('results')"
+          >
+            Results
+          </button>
+          <button
+            type="button"
+            class="chip-btn"
+            [class.chip-btn--active]="activeSideTab() === 'preview'"
+            (click)="activeSideTab.set('preview')"
+          >
+            Live Preview
+          </button>
+        </div>
+      </div>
+
+      @if (activeSideTab() === 'preview') {
+        <div class="preview-card" style="background: #0f172a; border: 1px solid #1e293b; border-radius: 8px; overflow: hidden; height: 600px; display: flex; flex-direction: column;">
+          <div style="display: flex; justify-content: space-between; align-items: center; padding: 8px 12px; background: #1e293b; font-size: 12px; color: #94a3b8;">
+            <span style="overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">{{ currentSuite().baseUrl }}</span>
+            <button type="button" class="link-btn" (click)="openTargetOnSide()">Pop out ↗</button>
+          </div>
+          <iframe [src]="sanitizedBaseUrl" style="width: 100%; height: 100%; border: none; background: #ffffff;"></iframe>
+        </div>
+      } @else if (isRunning()) {
+        <div class="live-sandbox-panel">
+          <div class="sandbox-toolbar">
+            <div class="sandbox-dots">
+              <span class="dot dot--red"></span>
+              <span class="dot dot--yellow"></span>
+              <span class="dot dot--green"></span>
+            </div>
+            <div class="sandbox-url-bar">
+              <app-icon name="server" [size]="12" />
+              <span class="sandbox-url-text">{{ liveStatus()?.currentUrl || currentSuite().baseUrl }}</span>
+            </div>
+            <div class="sandbox-live-badge">
+              <span class="live-pulse-dot"></span>
+              <span>LIVE SANDBOX</span>
+            </div>
+          </div>
+
+          <div class="sandbox-screen">
+            @if (liveStatus()?.screenshotBase64; as shot) {
+              <img [src]="'data:image/png;base64,' + shot" alt="Live Browser View" class="sandbox-screen-img" />
+            } @else {
+              <div class="sandbox-loading-placeholder">
+                <app-spinner />
+                <p>Opening target application in live sandbox & initializing steps…</p>
+              </div>
+            }
+          </div>
+
+          <div class="sandbox-footer">
+            <div class="sandbox-step-row">
+              <span class="sandbox-step-pill">
+                Step {{ liveStatus()?.stepIndex || 1 }} of {{ liveStatus()?.totalSteps || 1 }}
+              </span>
+              <span class="sandbox-step-action">{{ liveStatus()?.description || 'Executing test step...' }}</span>
+            </div>
+            <div class="sandbox-progress-track">
+              <div class="sandbox-progress-bar" [style.width.%]="getProgressPercent()"></div>
+            </div>
+          </div>
+        </div>
+      } @else if (runResult(); as res) {
+        <div class="results-card">
+          <!-- Summary Header -->
+          <div class="results-summary">
+            <div class="stat-pill stat-pill--total">
+              <span class="stat-val">{{ res.totalTests }}</span>
+              <span class="stat-lbl">Total Tests</span>
+            </div>
+            <div class="stat-pill stat-pill--passed">
+              <span class="stat-val">{{ res.passedCount }}</span>
+              <span class="stat-lbl">Passed</span>
+            </div>
+            <div class="stat-pill stat-pill--failed">
+              <span class="stat-val">{{ res.failedCount }}</span>
+              <span class="stat-lbl">Failed</span>
+            </div>
+            <div class="stat-pill stat-pill--time">
+              <span class="stat-val">{{ (res.durationMs / 1000).toFixed(1) }}s</span>
+              <span class="stat-lbl">Duration</span>
+            </div>
+          </div>
+
+          <!-- Individual Result Cards -->
+          <div class="results-detail-list">
+            @for (item of res.results; track item.testCaseId) {
+              <div
+                class="result-item"
+                [class.result-item--passed]="item.status === 'PASSED'"
+                [class.result-item--failed]="item.status === 'FAILED'"
+              >
+                <div class="result-item__top">
+                  <div class="result-item__badge" [class.badge--passed]="item.status === 'PASSED'" [class.badge--failed]="item.status === 'FAILED'">
+                    {{ item.status }}
+                  </div>
+                  <h4 class="result-item__name">{{ item.testCaseName }}</h4>
+                  <span class="result-item__duration">{{ item.durationMs }}ms</span>
+                </div>
+
+                @if (item.error) {
+                  <div class="result-item__error">
+                    <app-icon name="bell" [size]="14" />
+                    <span>{{ item.error }}</span>
+                  </div>
+                }
+
+                <!-- Steps Log -->
+                <div class="result-steps-log">
+                  <div class="log-title">Executed Steps:</div>
+                  @for (step of item.steps; track step.stepId) {
+                    <div class="log-step-row" [class.log-step--fail]="step.status === 'FAILED'">
+                      <span class="log-icon">{{ step.status === 'PASSED' ? '✅' : '❌' }}</span>
+                      <span class="log-action">{{ step.action | uppercase }}</span>
+                      <span class="log-target">{{ step.target || step.message || '' }}</span>
+                      <span class="log-time">{{ step.durationMs }}ms</span>
+                    </div>
+                  }
+                </div>
+
+                <!-- Payload Verification Result Box -->
+                @if (item.payloadVerification; as pv) {
+                  <div class="payload-result-box" [class.payload-result--match]="pv.matched" [class.payload-result--fail]="!pv.matched">
+                    <div class="payload-result-header">
+                      <span class="pv-icon">{{ pv.matched ? '✅' : '❌' }}</span>
+                      <strong>Outgoing Payload Verification:</strong>
+                      <span class="pv-status">{{ pv.matched ? 'MATCHED 100%' : 'PAYLOAD MISMATCH' }}</span>
+                    </div>
+
+                    @if (!pv.matched && pv.mismatches.length > 0) {
+                      <div class="mismatch-alerts">
+                        @for (err of pv.mismatches; track err) {
+                          <div class="mismatch-item">• {{ err }}</div>
+                        }
+                      </div>
+                    }
+
+                    <div class="payload-diff-view">
+                      <div class="diff-col">
+                        <span class="diff-title">Expected Payload:</span>
+                        <pre class="diff-code">{{ pv.expectedPayload ? (pv.expectedPayload | json) : 'None' }}</pre>
+                      </div>
+                      <div class="diff-col">
+                        <span class="diff-title">Captured Sent Payload:</span>
+                        <pre class="diff-code diff-code--captured">{{ pv.capturedPayload ? (pv.capturedPayload | json) : 'None captured' }}</pre>
+                      </div>
+                    </div>
+                  </div>
+                }
+
+                <!-- Screenshot Preview Button -->
+                @if (item.screenshotBase64) {
+                  <div class="screenshot-row">
+                    <button type="button" class="screenshot-thumb-btn" (click)="openScreenshot(item.screenshotBase64)">
+                      <app-icon name="code" [size]="14" />
+                      <span>View Browser State Screenshot</span>
+                    </button>
+                  </div>
+                }
+              </div>
+            }
+          </div>
+        </div>
+      } @else {
+        <div class="results-empty-state">
+          <div class="empty-icon-wrap">
+            <app-icon name="play" [size]="32" />
+          </div>
+          <h3>Ready to Run Test Cases</h3>
+          <p>
+            Click <strong>"Run All Test Cases"</strong> to launch the automated browser, click all buttons, and check your outgoing payloads.
+          </p>
+        </div>
+      }
+    </div>
+  </main>
+
+  <!-- Screenshot Modal Lightbox -->
+  @if (selectedScreenshot(); as base64) {
+    <div class="screenshot-modal-backdrop" (click)="closeScreenshot()">
+      <div class="screenshot-modal-content" (click)="$event.stopPropagation()">
+        <div class="modal-header">
+          <h3>Browser Screenshot After Test Execution</h3>
+          <button type="button" class="modal-close-btn" (click)="closeScreenshot()">
+            <app-icon name="close" [size]="16" />
+          </button>
+        </div>
+        <div class="modal-body">
+          <img [src]="'data:image/png;base64,' + base64" alt="Test Execution Screenshot" class="screenshot-full-img" />
+        </div>
+      </div>
+    </div>
+  }
+</div>

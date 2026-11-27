@@ -1,0 +1,13 @@
+{
+  "mcpServers": {
+    "sahayak": {
+      "command": "node",
+      "args": ["${workspaceFolder}/mcp-server/dist/index.js"],
+      "env": {
+        "SAHAYAK_API_URL": "https://sahayak-mock-api.onrender.com/api",
+        "SAHAYAK_ADMIN_USER": "frontend",
+        "SAHAYAK_ADMIN_PASS": "Best@?vDo"
+      }
+    }
+  }
+}
